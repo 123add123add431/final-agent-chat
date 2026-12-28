@@ -19,6 +19,22 @@ class ChatResponse(BaseModel):
     reply: str
 
 
+class AgentStep(BaseModel):
+    type: str
+    query: str
+    count: int
+
+
+class Source(BaseModel):
+    title: str
+    url: str
+
+
+class AgentResponse(ChatResponse):
+    steps: list[AgentStep]
+    sources: list[Source]
+
+
 class SessionListResponse(BaseModel):
     sessions: list[str]
 

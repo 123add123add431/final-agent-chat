@@ -29,5 +29,6 @@ pytest -q
 - `GET /sessions/{session_id}/messages?keyword=...` 查询历史和关键词过滤
 - `DELETE /sessions/{session_id}` 删除会话及其消息
 - `GET /health` 健康检查
+- `POST /agent` 工具调用 Agent，返回搜索步骤和来源
 
-目前 `app.llm.complete` 使用本地确定性回复，后续接入 DeepSeek 客户端时不改变路由和存储接口。
+普通聊天目前使用本地确定性回复。`/agent` 使用 DeepSeek 的 OpenAI 兼容接口和 `/v1/tools/search` 搜索接口。请复制 `.env.example` 为 `.env` 并填写 `API_KEY` 或 `DEEPSEEK_API_KEY` 后再使用真实 Agent。

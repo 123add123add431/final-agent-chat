@@ -5,13 +5,14 @@ from fastapi import Depends, FastAPI, HTTPException, Query, Request
 from fastapi.responses import StreamingResponse
 
 from . import llm
+from .agent import AgentResult, run_agent
 from .config import get_settings
 from .database import create_database, create_session_factory
-from .schemas import ChatRequest, ChatResponse, HistoryResponse, MessageResponse, SessionListResponse
+from .schemas import AgentResponse, ChatRequest, ChatResponse, HistoryResponse, MessageResponse, SessionListResponse
 from .store import ChatStore
 
 
-def build_app(database_url: str | None = None) -> FastAPI:
+def build_app(database_url: str | None = None, agent_runner=None) -> FastAPI:
     settings = get_settings()
     factory = create_session_factory(database_url or settings.database_url)
     store = ChatStore(factory)
@@ -23,6 +24,7 @@ def build_app(database_url: str | None = None) -> FastAPI:
 
     app = FastAPI(title="Agent Chat API", version="0.1.0", lifespan=lifespan)
     app.state.store = store
+    app.state.agent_runner = agent_runner or run_agent
 
     def get_store(request: Request) -> ChatStore:
         return request.app.state.store
@@ -53,6 +55,25 @@ def build_app(database_url: str | None = None) -> FastAPI:
                 yield character
 
         return StreamingResponse(chunks(), media_type="text/plain; charset=utf-8")
+
+    @app.post("/agent", response_model=AgentResponse)
+    def agent(payload: ChatRequest, store: ChatStore = Depends(get_store)) -> AgentResponse:
+        history = store.history_as_dicts(payload.session_id)
+        try:
+            result: AgentResult = app.state.agent_runner(payload.message, history)
+        except RuntimeError as exc:
+            raise HTTPException(status_code=503, detail=str(exc)) from exc
+        except Exception as exc:
+            raise HTTPException(status_code=502, detail=f"Agent 调用失败：{type(exc).__name__}") from exc
+        if not result.reply.strip():
+            raise HTTPException(status_code=502, detail="Agent 返回了空回复")
+        store.add_round(payload.session_id, payload.message, result.reply)
+        return AgentResponse(
+            session_id=payload.session_id,
+            reply=result.reply,
+            steps=result.steps,
+            sources=result.sources,
+        )
 
     @app.post("/sessions/{session_id}", status_code=201)
     def create_session(session_id: str, store: ChatStore = Depends(get_store)) -> dict[str, str]:
