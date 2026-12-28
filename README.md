@@ -10,4 +10,29 @@
 
 ## 当前状态
 
-项目从零搭建，不复用旧仓库代码。后续按最终项目要求逐步实现普通聊天、流式输出、会话管理、ORM 持久化、Agent 搜索和 Vue 界面。
+项目从零搭建，不复用旧仓库代码。目前已经完成 FastAPI、SQLite、SQLAlchemy ORM、DeepSeek Agent 接口，以及 Vue Router、Pinia 和基础聊天页面。
+
+## 启动后端
+
+```bash
+cd backend
+pip install -r requirements.txt
+python -m uvicorn app.main:app --reload --port 8000
+```
+
+## 启动前端
+
+```bash
+cd frontend
+npm install
+npm run dev
+```
+
+开发环境下 Vite 会把 `/api` 请求代理到 `http://127.0.0.1:8000`。
+
+## 测试和构建
+
+```bash
+cd backend && pytest -q
+cd frontend && npm run build
+```
