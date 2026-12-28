@@ -31,8 +31,9 @@ export const api = {
     method: 'POST',
     body: JSON.stringify({ session_id: sessionId, message }),
   }),
-  agent: (sessionId, message) => request('/agent', {
+  agent: (sessionId, message, signal) => request('/agent', {
     method: 'POST',
+    signal,
     body: JSON.stringify({ session_id: sessionId, message }),
   }),
 }

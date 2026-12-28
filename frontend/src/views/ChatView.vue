@@ -80,7 +80,8 @@ watch(() => chat.messages.length, scrollToBottom)
       <p v-if="chat.error" class="error-text">{{ chat.error }}</p>
       <form class="composer" @submit.prevent="send">
         <textarea v-model="draft" :disabled="chat.loading" rows="2" placeholder="输入消息，按 Ctrl+Enter 发送" @keydown.ctrl.enter.prevent="send" />
-        <button class="primary-button" type="submit" :disabled="chat.loading || !draft.trim()">{{ chat.loading ? '发送中…' : '发送' }}</button>
+        <button v-if="chat.loading" class="stop-button" type="button" @click="chat.stop">停止</button>
+        <button v-else class="primary-button" type="submit" :disabled="!draft.trim()">发送</button>
       </form>
     </section>
   </section>

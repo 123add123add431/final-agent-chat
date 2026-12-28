@@ -11,6 +11,7 @@ export const useChatStore = defineStore('chat', () => {
   const error = ref('')
   const steps = ref([])
   const sources = ref([])
+  let activeController = null
 
   const activeSession = computed(() => sessions.value.find((item) => item.id === activeId.value))
 
@@ -67,9 +68,10 @@ export const useChatStore = defineStore('chat', () => {
     error.value = ''
     steps.value = []
     sources.value = []
+    activeController = new AbortController()
     try {
       if (useAgent) {
-        const data = await api.agent(id, content)
+        const data = await api.agent(id, content, activeController.signal)
         assistant.content = data.reply || ''
         steps.value = data.steps || []
         sources.value = data.sources || []
@@ -77,19 +79,25 @@ export const useChatStore = defineStore('chat', () => {
         await streamChat({
           sessionId: id,
           message: content,
+          signal: activeController.signal,
           onDelta: (delta) => { assistant.content += delta },
         })
       }
     } catch (exception) {
       messages.value.pop()
-      error.value = exception.message
+      error.value = exception.name === 'AbortError' ? '已停止生成' : exception.message
     } finally {
       loading.value = false
+      activeController = null
     }
+  }
+
+  function stop() {
+    activeController?.abort()
   }
 
   return {
     sessions, activeId, messages, loading, error, steps, sources, activeSession,
-    loadSessions, loadMessages, createLocalSession, removeSession, send,
+    loadSessions, loadMessages, createLocalSession, removeSession, send, stop,
   }
 })
