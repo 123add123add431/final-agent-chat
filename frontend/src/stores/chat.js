@@ -1,6 +1,7 @@
 import { computed, ref } from 'vue'
 import { defineStore } from 'pinia'
 import { api } from '../api/client'
+import { streamChat } from '../api/stream'
 
 export const useChatStore = defineStore('chat', () => {
   const sessions = ref([])
@@ -67,10 +68,18 @@ export const useChatStore = defineStore('chat', () => {
     steps.value = []
     sources.value = []
     try {
-      const data = useAgent ? await api.agent(id, content) : await api.chat(id, content)
-      assistant.content = data.reply || ''
-      steps.value = data.steps || []
-      sources.value = data.sources || []
+      if (useAgent) {
+        const data = await api.agent(id, content)
+        assistant.content = data.reply || ''
+        steps.value = data.steps || []
+        sources.value = data.sources || []
+      } else {
+        await streamChat({
+          sessionId: id,
+          message: content,
+          onDelta: (delta) => { assistant.content += delta },
+        })
+      }
     } catch (exception) {
       messages.value.pop()
       error.value = exception.message

@@ -36,3 +36,14 @@ npm run dev
 cd backend && pytest -q
 cd frontend && npm run build
 ```
+
+## 一体化启动
+
+```bash
+cd frontend
+npm run build
+cd ../backend
+python -m uvicorn app.main:app --port 8000
+```
+
+浏览器访问 `http://127.0.0.1:8000`。后端会托管 `frontend/dist`，并为 Vue history 路由提供 fallback。

@@ -1,8 +1,11 @@
 from collections.abc import Iterator
 from contextlib import asynccontextmanager
+from pathlib import Path
 
 from fastapi import Depends, FastAPI, HTTPException, Query, Request
 from fastapi.responses import StreamingResponse
+from fastapi.responses import FileResponse
+from fastapi.staticfiles import StaticFiles
 
 from . import llm
 from .agent import AgentResult, run_agent
@@ -104,6 +107,21 @@ def build_app(database_url: str | None = None, agent_runner=None) -> FastAPI:
     def delete_session(session_id: str, store: ChatStore = Depends(get_store)) -> None:
         if not store.delete_session(session_id):
             raise HTTPException(status_code=404, detail="会话不存在")
+
+    # In production, serve the built Vue SPA from the same FastAPI process.
+    # The directory is optional so backend-only tests and development remain usable.
+    dist = Path(__file__).resolve().parents[2] / "frontend" / "dist"
+    if dist.is_dir():
+        assets = dist / "assets"
+        if assets.is_dir():
+            app.mount("/assets", StaticFiles(directory=assets), name="frontend-assets")
+
+        @app.get("/{full_path:path}", include_in_schema=False)
+        def frontend_fallback(full_path: str):
+            requested = dist / full_path
+            if full_path and requested.is_file():
+                return FileResponse(requested)
+            return FileResponse(dist / "index.html")
 
     return app
 
