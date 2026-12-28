@@ -36,6 +36,14 @@ npm run dev
 cd backend && pytest -q
 cd frontend && npm run build
 cd frontend && npm test
+cd frontend && npm run test:e2e
+```
+
+首次运行 Playwright 端到端测试需要安装浏览器：
+
+```bash
+cd frontend
+npx playwright install chromium
 ```
 
 ## 一体化启动
