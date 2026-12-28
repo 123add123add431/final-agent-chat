@@ -41,12 +41,32 @@ def test_agent_tool_loop_calls_search_and_returns_sources():
 
 
 def test_agent_search_failure_degrades_without_partial_history(tmp_path):
-    def failing_runner(_question, _history):
-        return AgentResult(reply="搜索暂时失败，我无法确认最新信息。", steps=[], sources=[])
+    tool_call = SimpleNamespace(
+        id="call-1",
+        function=SimpleNamespace(name="search_web", arguments='{"query":"最新消息"}'),
+    )
+    first = SimpleNamespace(role="assistant", content=None, tool_calls=[tool_call])
+    second = SimpleNamespace(role="assistant", content="搜索失败，暂时无法确认最新信息。", tool_calls=None)
+
+    class FakeCompletions:
+        def __init__(self):
+            self.calls = 0
+
+        def create(self, **_kwargs):
+            self.calls += 1
+            return response(first if self.calls == 1 else second)
+
+    fake_client = SimpleNamespace(chat=SimpleNamespace(completions=FakeCompletions()))
+
+    def failing_runner(question, history):
+        def failing_search(**_kwargs):
+            raise TimeoutError("search timeout")
+
+        return run_agent(question, history, client=fake_client, search=failing_search)
 
     client = TestClient(build_app(f"sqlite:///{tmp_path / 'agent.db'}", agent_runner=failing_runner))
     result = client.post("/agent", json={"session_id": "u1", "message": "查一下最新消息"})
     assert result.status_code == 200
-    assert result.json()["reply"].startswith("搜索暂时失败")
+    assert result.json()["reply"].startswith("搜索失败")
     history = client.get("/sessions/u1/messages").json()["messages"]
     assert [item["role"] for item in history] == ["user", "assistant"]
