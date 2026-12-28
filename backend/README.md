@@ -1,0 +1,33 @@
+# 后端
+
+当前后端提供 FastAPI、SQLite 和 SQLAlchemy ORM 基础能力。
+
+## 启动
+
+```bash
+cd backend
+python -m uvicorn app.main:app --reload --port 8000
+```
+
+首次启动会自动创建 `chat.db`。数据库地址可以通过 `DATABASE_URL` 配置。
+
+## 测试
+
+```bash
+cd backend
+pytest -q
+```
+
+测试使用临时 SQLite 数据库，不需要真实模型密钥。
+
+## 当前接口
+
+- `POST /chat` 普通聊天
+- `POST /chat/stream` 文本分块输出
+- `POST /sessions/{session_id}` 创建会话
+- `GET /sessions` 查询会话列表
+- `GET /sessions/{session_id}/messages?keyword=...` 查询历史和关键词过滤
+- `DELETE /sessions/{session_id}` 删除会话及其消息
+- `GET /health` 健康检查
+
+目前 `app.llm.complete` 使用本地确定性回复，后续接入 DeepSeek 客户端时不改变路由和存储接口。
