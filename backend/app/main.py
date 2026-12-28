@@ -15,7 +15,7 @@ from .schemas import AgentResponse, ChatRequest, ChatResponse, HistoryResponse, 
 from .store import ChatStore
 
 
-def build_app(database_url: str | None = None, agent_runner=None) -> FastAPI:
+def build_app(database_url: str | None = None, agent_runner=None, stream_runner=None) -> FastAPI:
     settings = get_settings()
     factory = create_session_factory(database_url or settings.database_url)
     store = ChatStore(factory)
@@ -28,6 +28,7 @@ def build_app(database_url: str | None = None, agent_runner=None) -> FastAPI:
     app = FastAPI(title="Agent Chat API", version="0.1.0", lifespan=lifespan)
     app.state.store = store
     app.state.agent_runner = agent_runner or run_agent
+    app.state.stream_runner = stream_runner or llm.stream_complete
 
     def get_store(request: Request) -> ChatStore:
         return request.app.state.store
@@ -48,14 +49,21 @@ def build_app(database_url: str | None = None, agent_runner=None) -> FastAPI:
     @app.post("/chat/stream")
     def chat_stream(payload: ChatRequest, store: ChatStore = Depends(get_store)) -> StreamingResponse:
         history = store.history_as_dicts(payload.session_id)
-        reply = llm.complete(payload.message, history)
-        if not reply.strip():
-            raise HTTPException(status_code=502, detail="模型返回了空回复")
-        store.add_round(payload.session_id, payload.message, reply)
 
         def chunks() -> Iterator[str]:
-            for character in reply:
-                yield character
+            collected: list[str] = []
+            try:
+                for delta in app.state.stream_runner(payload.message, history):
+                    collected.append(delta)
+                    yield delta
+            except Exception as exc:
+                # The response has already started, so report the readable error
+                # in-band and deliberately leave the incomplete turn unpersisted.
+                yield f"\n[模型调用失败：{type(exc).__name__}]"
+                return
+            reply = "".join(collected)
+            if reply.strip():
+                store.add_round(payload.session_id, payload.message, reply)
 
         return StreamingResponse(chunks(), media_type="text/plain; charset=utf-8")
 

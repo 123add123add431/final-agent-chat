@@ -31,6 +31,6 @@ pytest -q
 - `GET /health` 健康检查
 - `POST /agent` 工具调用 Agent，返回搜索步骤和来源
 
-构建前端后，FastAPI 会自动托管 `../frontend/dist`，访问 `http://127.0.0.1:8000` 即可打开完整应用。开发时仍建议分别启动 Vite 和 FastAPI。
+构建前端后，FastAPI 会自动托管 `../frontend/dist`，访问 `http://127.0.0.1:8000` 即可打开完整应用。开发时仍建议分别启动 Vite 和 FastAPI。`/chat/stream` 使用 DeepSeek 原生 `stream=True`，模型分片到达后立即转发给浏览器。
 
 普通聊天目前使用本地确定性回复。`/agent` 使用 DeepSeek 的 OpenAI 兼容接口和 `/v1/tools/search` 搜索接口。请复制 `.env.example` 为 `.env` 并填写 `API_KEY` 或 `DEEPSEEK_API_KEY` 后再使用真实 Agent。
