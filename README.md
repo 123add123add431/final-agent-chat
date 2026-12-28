@@ -35,6 +35,7 @@ npm run dev
 ```bash
 cd backend && pytest -q
 cd frontend && npm run build
+cd frontend && npm test
 ```
 
 ## 一体化启动
