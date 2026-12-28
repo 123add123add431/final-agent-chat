@@ -1,4 +1,4 @@
-const BASE = import.meta.env.VITE_API_BASE || '/api'
+const BASE = import.meta.env.VITE_API_BASE || (import.meta.env.PROD ? '' : '/api')
 
 export async function streamChat({ sessionId, message, signal, onDelta }) {
   const response = await fetch(`${BASE}/chat/stream`, {
