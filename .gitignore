@@ -17,3 +17,7 @@ dist/
 test-results/
 playwright-report/
 blob-report/
+
+# Personal defense materials
+docs/答辩讲稿与演示流程.md
+docs/答辩讲稿与提问分析.docx
